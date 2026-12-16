@@ -1,0 +1,328 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>オセロ</title>
+</head>
+<body style="margin: 0px; text-align: center;">
+<canvas id="canvas">
+<script>
+var black = 1;
+var white = -1;
+var none = 0;
+var board = [
+   0, 0, 0, 0, 0, 0, 0, 0,
+   0, 0, 0, 0, 0, 0, 0, 0,
+   0, 0, 0, 0, 0, 0, 0, 0,
+   0, 0, 0, -1, 1, 0, 0, 0,
+   0, 0, 0, 1, -1, 0, 0, 0,
+   0, 0, 0, 0, 0, 0, 0, 0,
+   0, 0, 0, 0, 0, 0, 0, 0,
+   0, 0, 0, 0, 0, 0, 0, 0
+];
+var player = black;
+var draw_board = board.slice();
+var draw_que = [];
+var playing = 0;
+var end = 1;
+var state = playing;
+var text = "";
+
+function draw() {
+   if (draw_que.length > 0) {
+      draw_board[draw_que[0].y * 8 + draw_que[0].x] = draw_que[0].player;
+      setTimeout(draw, draw_que[0].delay);
+      draw_que.shift();
+   } else if (state == end) {
+      var n_black = 0;
+      var n_white = 0;
+      for (var y = 0; y < 8; y++) {
+         for (var x = 0; x < 8; x++) {
+            if (board[y * 8 + x] == black) n_black++;
+            if (board[y * 8 + x] == white) n_white++;
+         }
+      }
+      if (n_black > n_white) {
+         text = "Black Win (" + n_black + ":" + n_white + ")";
+      } else if (n_black < n_white) {
+         text = "White Win (" + n_white + ":" + n_black + ")";
+      } else {
+         text = "Draw";
+      }
+   }
+   var canvas = document.getElementById("canvas");
+   var context = canvas.getContext("2d");
+   var width = window.innerWidth;
+   var height = window.innerHeight - 10;
+   if (width > height) width = height;
+   else height = width;
+   canvas.width = width;
+   canvas.height = height;
+   context.fillStyle = "rgb(0, 128, 0)";
+   context.fillRect(0, 0, width, height);
+   context.beginPath();
+   for (var x = 0; x < width; x += width / 8) {
+      context.moveTo(x, 0);
+      context.lineTo(x, height);
+   }
+   for (var y = 0; y < height; y += height / 8) {
+      context.moveTo(0, y);
+      context.lineTo(width, y);
+   }
+   context.stroke();
+   for (var y = 0; y < 8; y++) {
+      for (var x = 0; x < 8; x++) {
+         if (draw_board[y * 8 + x] == black) {
+            var cx = (x + 0.5) * width / 8;
+            var cy = (y + 0.5) * height / 8;
+            var r = 0.4 * width / 8;
+            context.beginPath();
+            context.arc(cx, cy, r, 0, 2 * Math.PI, false);
+            context.fillStyle = "rgb(0, 0, 0)";
+            context.fill();
+         } else if (draw_board[y * 8 + x] == white) {
+            var cx = (x + 0.5) * width / 8;
+            var cy = (y + 0.5) * height / 8;
+            var r = 0.4 * width / 8;
+            context.beginPath();
+            context.arc(cx, cy, r, 0, 2 * Math.PI, false);
+            context.fillStyle = "rgb(255, 255, 255)";
+            context.fill();
+         }
+      }
+   }
+   context.font = 0.04 * width + "px sans-serif";
+   context.textAlign = "center";
+   context.textBaseline = "middle";
+   context.fillStyle = "rgb(0, 0, 255)";
+   context.fillText(text, width / 2, height / 2);
+}
+
+draw();
+
+function canPut(x, y, player, board) {
+   if (board[y * 8 + x] != none) return false;
+   var dx = [0, 1, 1, 1, 0, -1, -1, -1];
+   var dy = [-1, -1, 0, 1, 1, 1, 0, -1];
+   for (var d = 0; d < 8; d++) {
+      var flip_x = x + dx[d];
+      var flip_y = y + dy[d];
+      if (flip_x < 0 || 8 <= flip_x ||
+          flip_y < 0 || 8 <= flip_y) {
+         continue;
+      }
+      if (board[flip_y * 8 + flip_x] != -1 * player) {
+         continue;
+      }
+      flip_x += dx[d];
+      flip_y += dy[d];
+      while(0 <= flip_x && flip_x < 8 &&
+            0 <= flip_y && flip_y < 8) {
+         if (board[flip_y * 8 + flip_x] == player) return true;
+         if (board[flip_y * 8 + flip_x] == none) break;
+         flip_x += dx[d];
+         flip_y += dy[d];
+      }
+   }
+   return false;
+}
+
+function put(x, y, player, board) {
+   var flipped = new Array();
+   board[y * 8 + x] = player;
+   flipped.push({x: x, y: y});
+   var dx = [0, 1, 1, 1, 0, -1, -1, -1];
+   var dy = [-1, -1, 0, 1, 1, 1, 0, -1];
+   for (var d = 0; d < 8; d++) {
+      var flip_count = 0;
+      var flip_x = x + dx[d];
+      var flip_y = y + dy[d];
+      if (flip_x < 0 || 8 <= flip_x ||
+          flip_y < 0 || 8 <= flip_y) {
+         continue;
+      }
+      if (board[flip_y * 8 + flip_x] != -1 * player) {
+         continue;
+      }
+      flip_count++;
+      flip_x += dx[d];
+      flip_y += dy[d];
+      while(0 <= flip_x && flip_x < 8 &&
+            0 <= flip_y && flip_y < 8) {
+         if (board[flip_y * 8 + flip_x] == player) {
+            flip_x = x + dx[d];
+            flip_y = y + dy[d];
+            while(0 < flip_count) {
+               board[flip_y * 8 + flip_x] = player;
+               flipped.push({x: flip_x, y: flip_y});
+               flip_count--;
+               flip_x += dx[d];
+               flip_y += dy[d];
+            }
+            break;
+         }
+         if (board[flip_y * 8 + flip_x] == none) break;
+         flip_count++;
+         flip_x += dx[d];
+         flip_y += dy[d];
+      }
+   }
+   return flipped;
+}
+
+function canPlay(player, board) {
+   for (var y = 0; y < 8; y++) {
+      for (var x = 0; x < 8; x++) {
+         if (canPut(x, y, player, board)) return true;
+      }
+   }
+   return false;
+}
+
+function evaluate(player, board) {
+   var n_player = 0;
+   var n_enemy = 0;
+
+   for (var y = 0; y < 8; y++) {
+      for (var x = 0; x < 8; x++) {
+         if (board[y * 8 + x] == player) n_player++;
+         else if (board[y * 8 + x] == -1 * player) n_enemy++;
+      }
+   }
+
+   var player_put = 0;
+   var enemy_put = 0;
+
+   for (var y = 0; y < 8; y++) {
+      for (var x = 0; x < 8; x++) {
+         if (canPut(x, y, player, board)) player_put++;
+         else if (canPut(x, y, -1 * player, board)) enemy_put++;
+      }
+   }
+
+   var corner_player = 0;
+   var corner_enemy = 0;
+
+   if (board[0 * 8 + 0] == player) corner_player++;
+   else if (board[0 * 8 + 0] == -1 * player) corner_enemy++;
+
+   if (board[0 * 8 + 7] == player) corner_player++;
+   else if (board[0 * 8 + 7] == -1 * player) corner_enemy++;
+
+   if (board[7 * 8 + 0] == player) corner_player++;
+   else if (board[7 * 8 + 0] == -1 * player) corner_enemy++;
+
+   if (board[7 * 8 + 7] == player) corner_player++;
+   else if (board[7 * 8 + 7] == -1 * player) corner_enemy++;
+
+   return n_player - n_enemy + player_put - enemy_put + 4 * (corner_player - corner_enemy);
+}
+
+function alpha_beta(player, board, depth, max_depth, alpha, beta) {
+   if (depth == max_depth) {
+      var eval = evaluate(player, board);
+      return {eval: eval, x: -1, y: -1};
+   }
+   if (!canPlay(player, board)) {
+      if (!canPlay(-1 * player, board)) {
+         var eval = evaluate(player, board);
+         return {eval: eval, x: -1, y: -1};
+      } else {
+         var eval = alpha_beta(-1 * player, board, depth + 1, max_depth, -beta, -alpha);
+         eval.eval = Math.max(alpha, -eval.eval);
+         return eval;
+      }
+   }
+   var alpha_x = -1, alpha_y = -1;
+   for (var y = 0; y < 8; y++) {
+      for (var x = 0; x < 8; x++) {
+         if (canPut(x, y, player, board)) {
+            var copy_board = board.slice();
+
+            put(x, y, player, copy_board);
+            var eval = alpha_beta(-1 * player, copy_board, depth + 1, max_depth, -beta, -alpha);
+            if (alpha < -eval.eval) {
+               alpha = -eval.eval;
+               alpha_x = x;
+               alpha_y = y;
+            }
+            if (alpha >= beta) {
+               return {eval: alpha, x: alpha_x, y: alpha_y};
+            }
+         }
+      }
+   }
+   return {eval: alpha, x: alpha_x, y: alpha_y};
+}
+
+function random(player, board) {
+   do {
+      x = Math.floor(Math.random() * 8);
+      y = Math.floor(Math.random() * 8);
+   } while (!canPut(x, y, player, board));
+   return {x: x, y: y}
+}
+
+function think(player, board) {
+   var eval = alpha_beta(player, board, 0, 6,
+      Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY);
+   console.log(eval);
+   return eval;
+}
+
+function play(x, y, player, board) {
+   if (canPut(x, y, player, board)) {
+      var flipped = put(x, y, player, board);
+      for (var i = 0; i < flipped.length; i++) {
+         draw_que.push({x: flipped[i].x, y: flipped[i].y, player: player, delay: 500});
+      }
+      draw_que[draw_que.length - 1].delay = 1000;
+      if (canPlay(-1 * player, board)) {
+         var p = think(-1 * player, board);
+         var flipped = put(p.x, p.y, -1 * player, board);
+         for (var i = 0; i < flipped.length; i++) {
+            draw_que.push({x: flipped[i].x, y: flipped[i].y, player: -1 * player, delay: 500});
+         }
+         draw_que[draw_que.length - 1].delay = 1000;
+      }
+      while (!canPlay(player, board) && canPlay(-1 * player, board)) {
+         var p = think(-1 * player, board);
+         var flipped = put(p.x, p.y, -1 * player, board);
+         for (var i = 0; i < flipped.length; i++) {
+            draw_que.push({x: flipped[i].x, y: flipped[i].y, player: -1 * player, delay: 500});
+         }
+         draw_que[draw_que.length - 1].delay = 1000;
+      }
+      if (!canPlay(player, board) && !canPlay(-1 * player, board)) {
+         state = end;
+      }
+      draw();
+   }
+}
+
+function onClick(event) {
+   if (state == playing && draw_que.length == 0) {
+      var rect = event.target.getBoundingClientRect();
+      var x = Math.floor(8 * (event.clientX - rect.left) / rect.width);
+      var y = Math.floor(8 * (event.clientY - rect.top) / rect.height);
+      play(x, y, player, board);
+   }
+}
+
+function onTouch(event) {
+   if (state == playing && draw_que.length == 0) {
+      var rect = event.target.getBoundingClientRect();
+      var x = Math.floor(8 * (event.changedTouches[0].clientX - rect.left) / rect.width);
+      var y = Math.floor(8 * (event.changedTouches[0].clientY - rect.top) / rect.height);
+      play(x, y, player, board);
+   }
+}
+
+addEventListener("click", onClick, false);
+addEventListener("touchend", onTouch, false);
+addEventListener("resize", draw, false);
+</script>
+</canvas>
+</body>
+</html>

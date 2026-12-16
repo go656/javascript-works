@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Java Script</title>
+</head>
+<body>
+<canvas id="canvas" width="320" height="240"></canvas>
+<!--<canvas id="canvas" width="640" height="480"></canvas>-->
+<!--<script src="CCapture/CCapture.all.min.js"></script>-->
+<script>
+
+function rand(min, max) {
+    return (max - min) * Math.random() + min;
+}
+
+class Vec2 {
+    constructor(x, y) {
+        this.x = x;
+        this.y = y;
+    }
+}
+
+function minus(v) {
+    return new Vec2(-v.x, -v.y);
+}
+
+function add(a, b) {
+    return new Vec2(a.x + b.x, a.y + b.y);
+}
+
+function sub(a, b) {
+    return new Vec2(a.x - b.x, a.y - b.y);
+}
+
+function mul(s, v) {
+    return new Vec2(s * v.x, s * v.y);
+}
+
+function dot(a, b) {
+    return a.x * b.x + a.y * b.y;
+}
+
+function cross(a, b) {
+    return a.x * b.y - a.y * b.x;
+}
+
+function len2(v) {
+    return v.x * v.x + v.y * v.y;
+}
+
+function len(v) {
+    return Math.sqrt(len2(v));
+}
+
+function normalize(v) {
+    return mul(1.0 / len(v), v);
+}
+
+function distance2(a, b) {
+    return len2(sub(a, b));
+}
+
+function distance(a, b) {
+    return len(sub(a, b));
+}
+
+class Particle {
+    constructor(p, v, r, id, fix) {
+        this.p = p;
+        this.v = v;
+        this.r = r;
+        this.id = id;
+        this.fix = fix;
+    }
+}
+
+class Spring {
+    constructor(a, b, k) {
+        this.a = a;
+        this.b = b;
+        this.l = distance(a.p, b.p);
+        this.k = k;
+    }
+
+    add_f() {
+        const a = this.a, b = this.b;
+        const ab = sub(a.p, b.p);
+        const l = len(ab);
+        const f = this.k * (this.l - l);
+        const fa = mul(f / l, ab);
+        const fb = minus(fa);
+        if (!a.fix) a.v = add(a.v, fa);
+        if (!b.fix) b.v = add(b.v, fb);
+    }
+}
+
+class Grid {
+    constructor(w, h, r) {
+        this.w = w;
+        this.h = h;
+        this.r = r;
+        this.d = 2 * r;
+        this.nx = w / this.d + 1;
+        this.ny = h / this.d + 1;
+        this.g = [];
+        for (let y = 0; y < this.ny; y++) {
+            for (let x = 0; x < this.nx; x++) {
+                this.g[y * this.nx + x] = [];
+            }
+        }
+    }
+
+    outside(p) {
+        return p.x < 0 || this.w < p.x ||
+               p.y < 0 || this.h < p.y;
+    }
+
+    clear() {
+        for (let y = 0; y < this.ny; y++) {
+            for (let x = 0; x < this.nx; x++) {
+                this.g[y * this.nx + x] = [];
+            }
+        }
+    }
+
+    add(p) {
+        if (this.outside(p.p)) return false;
+        let x = Math.trunc(p.p.x / this.d);
+        let y = Math.trunc(p.p.y / this.d);
+        this.g[y * this.nx + x].push(p);
+        return true;
+    }
+
+    del(p) {
+        if (this.outside(p.p)) return false;
+        let x = Math.trunc(p.p.x / this.d);
+        let y = Math.trunc(p.p.y / this.d);
+        let g = this.g[y * this.nx + x];
+        for (let i = 0; i < g.length; i++) {
+            if (g[i].id == p.id) {
+                g.splice(i, 1);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    nearest(p) {
+        if (this.outside(p)) return null;
+        const cx = Math.trunc(p.x / this.d);
+        const cy = Math.trunc(p.y / this.d);
+        const min_x = Math.max(0, cx - 1);
+        const min_y = Math.max(0, cy - 1);
+        const max_x = Math.min(cx + 1, this.nx - 1);
+        const max_y = Math.min(cy + 1, this.ny - 1);
+        let min_d = this.r, min_p = null;
+        for (let y = min_y; y <= max_y; y++) {
+            for (let x = min_x; x <= max_x; x++) {
+                for (let gp of this.g[y * this.nx + x]) {
+                    let d = distance(p, gp.p);
+                    if (d < min_d) {
+                        min_d = d;
+                        min_p = gp;
+                    }
+                }
+            }
+        }
+        return min_p;
+    }
+
+    collide(p) {
+        let cp = [];
+        if (this.outside(p.p)) return cp;
+        const cx = Math.trunc(p.p.x / this.d);
+        const cy = Math.trunc(p.p.y / this.d);
+        const min_x = Math.max(0, cx - 1);
+        const min_y = Math.max(0, cy - 1);
+        const max_x = Math.min(cx + 1, this.nx - 1);
+        const max_y = Math.min(cy + 1, this.ny - 1);
+        for (let y = min_y; y <= max_y; y++) {
+            for (let x = min_x; x <= max_x; x++) {
+                for (let gp of this.g[y * this.nx + x]) {
+                    let d = distance(p.p, gp.p);
+                    if (d < this.d && p.id != gp.id) {
+                        cp.push(gp);
+                    }
+                }
+            }
+        }
+        return cp;
+    }    
+}
+
+let canvas = null, width = 0, height = 0;
+let ctx = null;
+const radius = 10, k = 0.05, e = 1.0;
+const g = new Vec2(0, 0.1);
+let particle = [];
+let spring = [];
+let grid = null;
+let mouse = new Vec2(-1, -1), drag = false;
+let mp = null, mp_fix, mp_add = false;
+let shiftDown = false;
+let capturer = null;
+let record = false;
+
+function init() {
+    canvas = document.getElementById("canvas");
+    width = canvas.width;
+    height = canvas.height;
+
+    canvas.onmousedown = mouseDown;
+    canvas.onmousemove = mouseMove;
+    canvas.onmouseup = mouseUp;
+    canvas.onmouseleave = mouseUp;
+
+    ctx = canvas.getContext("2d");
+    ctx.fillStyle = "white";
+    
+    {
+        const p = new Vec2(width / 2, height / 4);
+        const v = new Vec2(0, 0);
+        particle[0] = new Particle(p, v, radius, 0, true);
+    }
+
+    {
+        const r = height / 4, theta = Math.PI / 8;
+        const d = new Vec2(Math.cos(theta), Math.sin(theta));
+        const p = add(particle[0].p, mul(r, d));
+        const v = new Vec2(0, 0);
+        particle[1] = new Particle(p, v, radius, 1, false);
+    }
+
+    {
+        const r = height / 4, theta = 0.0;
+        const d = new Vec2(Math.cos(theta), Math.sin(theta));
+        const p = add(particle[1].p, mul(r, d));
+        const v = new Vec2(0, 0);
+        particle[2] = new Particle(p, v, radius, 2, false);
+    }
+
+    spring[0] = new Spring(particle[0], particle[1], k);
+    spring[1] = new Spring(particle[1], particle[2], k);
+
+    grid = new Grid(width, height, radius);
+    for (let p of particle) {
+        grid.add(p);
+    }
+
+    if (record) {
+        capturer = new CCapture({format: 'gif', workersPath: 'CCapture/',
+                                verbose: false, timeLimit: 30});
+        capturer.start();
+    }
+
+    update();
+}
+
+function update() {
+    simulate();
+    draw();
+    if (record) capturer.capture(canvas);
+    window.requestAnimationFrame(update);
+}
+
+function simulate() {
+    for (let p of particle) {
+        if (p.fix) continue;
+        p.v = add(p.v, g);
+    }
+    for (let s of spring) {
+        s.add_f();
+    }
+    for (let i = 0; i < particle.length - 1; i++) {
+        let pi = particle[i];
+        for (let j = i + 1; j < particle.length; j++) {
+            let pj = particle[j];
+            let d = distance(pi.p, pj.p);
+            if (pi.r + pj.r < d) continue;
+            let v = sub(pi.v, pj.v);
+            let n = normalize(sub(pj.p, pi.p));
+            let vn = mul(dot(v, n), n);
+            let fj = mul(e, vn);
+            if (!pj.fix) pj.v = add(pj.v, fj);
+            let fi = minus(fj);
+            if (!pi.fix) pi.v = add(pi.v, fi);
+            let l = pi.r + pj.r - d; //貫通量
+            pj.v = add(pj.v, mul(0.5*l, n));                
+            pi.v = add(pi.v, mul(-0.5*l, n));                
+        }
+    }
+    for (let p of particle) {
+        if (p.fix) continue;
+        p.v = add(p.v, mul(-0.01, p.v));
+    }
+    for (let p of particle) {
+        if (p.fix) {
+            p.v.x = 0;
+            p.v.y = 0;            
+        } else {
+            grid.del(p);
+            p.p = add(p.p, p.v);
+            grid.add(p);        
+        }
+    }
+    particle.sort(function(a, b) {return b.p.y - a.p.y});
+}
+
+function draw() {
+
+    //ctx.clearRect(0, 0, width, height);
+    ctx.fillRect(0, 0, width, height);
+    ctx.strokeRect(0, 0, width, height);
+
+    for (let p of particle) {
+        ctx.beginPath();
+        ctx.arc(p.p.x, p.p.y, p.r, 0, 2 * Math.PI);
+        ctx.stroke();        
+    }
+
+    for (let s of spring) {
+        ctx.beginPath();
+        ctx.moveTo(s.a.p.x, s.a.p.y);
+        ctx.lineTo(s.b.p.x, s.b.p.y);
+        ctx.stroke();
+    }
+
+    if (shiftDown) {
+        ctx.beginPath();
+        ctx.moveTo(mp.p.x, mp.p.y);
+        ctx.lineTo(mouse.x, mouse.y);
+        ctx.stroke();        
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(mouse.x - 5, mouse.y);
+    ctx.lineTo(mouse.x + 5, mouse.y);
+    ctx.moveTo(mouse.x, mouse.y - 5);
+    ctx.lineTo(mouse.x, mouse.y + 5);
+    ctx.stroke();            
+}
+
+function mouseDown(e) {
+    //console.log("Mouse Down");
+    mouse = new Vec2(e.offsetX, e.offsetY);
+    mp = grid.nearest(mouse);
+    if (mp == null) {
+        const p = new Vec2(mouse.x, mouse.y);
+        const v = new Vec2(0, 0);
+        mp = new Particle(p, v, radius, particle.length, true);
+        particle.push(mp);
+        grid.add(mp);
+        mp_add = true;
+    }
+    mp_fix = mp.fix;
+    mp.fix = true;
+    if (e.shiftKey) shiftDown = true;
+}
+
+function mouseMove(e) {
+    //console.log("Mouse Move");
+    mouse.x = e.offsetX;
+    mouse.y = e.offsetY;
+    if (mp == null) return;
+    drag = true;
+    if (shiftDown) return;
+    grid.del(mp);
+    mp.p.x = mouse.x;
+    mp.p.y = mouse.y;
+    grid.add(mp);
+}
+
+function mouseUp(e) {
+    //console.log("Mouse Up");
+    mouse.x = e.offsetX;
+    mouse.y = e.offsetY;
+    if (mp == null) return;
+    if (drag) {
+        if (shiftDown) {
+            const p = grid.nearest(mouse);
+            if (p != null) {
+                const s = new Spring(mp, p, k);
+                spring.push(s);
+            }
+            mp.fix = mp_fix;        
+        } else {
+            if (grid.outside(mp.p)) mp.fix = false;
+            else mp.fix = mp_fix;
+        }
+        drag = false;
+    } else {
+        if (mp_add) {
+            mp.fix = mp_fix;
+        } else {
+            mp.fix = !mp_fix;
+        }
+    }
+    mp_add = false;
+    mp = null;
+    shiftDown = false;
+}
+
+init();
+
+</script>
+</body>
+</html>

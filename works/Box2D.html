@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Physics 2D</title>
+</head>
+<body>
+<canvas id="canvas" width="320" height="240"></canvas>
+<!--<script src="CCapture/CCapture.all.min.js"></script>-->
+<script>
+
+function rand(min, max) {
+    return (max - min) * Math.random() + min;
+}
+
+class Vec3 {
+    constructor(x, y, z) {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+    }
+
+    static minus(v) {
+        return new Vec3(-v.x, -v.y, -v.z);
+    }
+
+    static add(a, b) {
+        return new Vec3(a.x + b.x, a.y + b.y, a.z + b.z);
+    }
+
+    static sub(a, b) {
+        return new Vec3(a.x - b.x, a.y - b.y, a.z - b.z);
+    }
+
+    static mul(s, v) {
+        return new Vec3(s * v.x, s * v.y, s * v.z);
+    }
+
+    static dot(a, b) {
+        return a.x * b.x + a.y * b.y + a.z * b.z;
+    }
+
+    static cross(a, b) {
+        let x = a.y * b.z - a.z * b.y;
+        let y = a.z * b.x - a.x * b.z;
+        let z = a.x * b.y - a.y * b.x;
+        return new Vec3(x, y, z);
+    }
+
+    static len2(v) {
+        return v.x * v.x + v.y * v.y + v.z * v.z;
+    }
+
+    static len(v) {
+        return Math.sqrt(this.len2(v));
+    }
+
+    static normalize(v) {
+        return this.mul(1.0 / this.len(v), v);
+    }
+
+    static distance2(a, b) {
+        return len2(sub(a, b));
+    }
+
+    static distance(a, b) {
+        return len(sub(a, b));
+    }
+}
+
+class Mat3x3 {
+    static translate(x, y) {
+        return [
+        [1.0, 0.0, x],
+        [0.0, 1.0, y],
+        [0.0, 0.0, 1.0]];
+    }
+
+    static rotate(a) {
+        return [
+        [Math.cos(a), -Math.sin(a), 0.0],
+        [Math.sin(a), Math.cos(a), 0.0],
+        [0.0, 0.0, 1.0]];
+    }
+
+    static mv(m, v) {
+        let x = m[0][0] * v.x + m[0][1] * v.y + m[0][2] * v.z;
+        let y = m[1][0] * v.x + m[1][1] * v.y + m[1][2] * v.z;
+        let z = m[2][0] * v.x + m[2][1] * v.y + m[2][2] * v.z;
+        return new Vec3(x, y, z);
+    }
+
+    static mm(a, b) {
+        let m = [
+        [0.0, 0.0, 0.0],
+        [0.0, 0.0, 0.0],
+        [0.0, 0.0, 0.0]];
+        for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+                for (let k = 0; k < 3; k++) {
+                    m[i][j] += a[i][k] * b[k][j];
+                }
+            }
+        }
+        return m;
+    }
+}
+
+class Particle {
+    constructor(p, v, r, id, fix) {
+        this.p = p;
+        this.v = v;
+        this.r = r;
+        this.id = id;
+        this.fix = fix;
+    }
+}
+
+class Box {
+    constructor(p, v, a, av, w, h, fix) {
+        this.p = p;
+        this.v = v;
+        this.a = a;
+        this.av = av;
+        this.w = w;
+        this.h = h;
+        this.fix = fix;
+        let l = this.l, r = this.r, t = this.t, b = this.b;
+        let s = [];
+        s[0] = new Vec3(l, t, 1.0);
+        s[1] = new Vec3(r, t, 1.0);
+        s[2] = new Vec3(r, b, 1.0);
+        s[3] = new Vec3(l, b, 1.0);
+        this.s = s;
+        this.update();
+    }
+
+    get l() { return -0.5 * this.w; }
+    get r() { return 0.5 * this.w; }
+    get t() { return -0.5 * this.h; }
+    get b() { return 0.5 * this.h; }
+
+    force(f) {
+        if (this.fix) return;
+        this.v = Vec3.add(this.v, f);
+    }
+
+    forceAt(p, f) {
+        if (this.fix) return;
+        let r = Vec3.sub(p, this.p);
+        let t = Vec3.cross(r, f);
+        this.av += t.z / Vec3.len2(r);
+        let c = Vec3.normalize(Vec3.minus(r));
+        let fc = Vec3.mul(Vec3.dot(f, c), c);
+        this.v = Vec3.add(this.v, fc);
+    }
+
+    update() {
+        if (!this.fix) {
+            this.p = Vec3.add(this.p, this.v);
+            this.a += this.av;
+        }
+        let rot = Mat3x3.rotate(this.a);
+        let trans = Mat3x3.translate(this.p.x, this.p.y);
+        let tr = Mat3x3.mm(trans, rot);
+        this.trv = [];
+        for (let i = 0; i < 4; i++) {
+            this.trv[i] = Mat3x3.mv(tr, this.s[i]);
+        }
+    }
+
+    inside(p) {
+        let v = this.trv;
+        for (let i = 0; i < 4; i++) {
+            let vv = Vec3.sub(v[(i + 1) % 4], v[i]);
+            let vp = Vec3.sub(p, v[i]);
+            if (Vec3.cross(vv, vp).z < 0.0) return false;
+        }
+        return true;
+    }
+
+    velocity(p) {
+        let o = new Vec3(0.0, 0.0, this.av);
+        let vo = Vec3.cross(o, Vec3.sub(p, this.p));
+
+        return Vec3.add(this.v, vo);
+    }
+
+    static collide(a, b) {
+        for (let i = 0; i < 4; i++) {
+            let bp = b.trv[i];
+            if (a.inside(bp)) {
+                let av = a.velocity(bp);
+                let bv = b.velocity(bp);
+                let v = Vec3.sub(av, bv);
+                let fb = Vec3.mul(e, v);
+                b.forceAt(bp, fb);
+                let fa = Vec3.minus(fb);
+                a.forceAt(bp, fa);
+            }
+        }
+        for (let i = 0; i < 4; i++) {
+            let ap = a.trv[i];
+            if (b.inside(ap)) {
+                let av = a.velocity(ap);
+                let bv = b.velocity(ap);
+                let v = Vec3.sub(bv, av);
+                let fa = Vec3.mul(e, v);
+                a.forceAt(ap, fa);
+                let fb = Vec3.minus(fa);
+                b.forceAt(ap, fb);
+            }
+        }
+    }
+}
+
+class Spring {
+    constructor(a, b, k) {
+        this.a = a;
+        this.b = b;
+        this.l = distance(a.p, b.p);
+        this.k = k;
+    }
+
+    add_f() {
+        const a = this.a, b = this.b;
+        const ab = sub(a.p, b.p);
+        const l = len(ab);
+        const f = this.k * (this.l - l);
+        const fa = mul(f / l, ab);
+        const fb = minus(fa);
+        if (!a.fix) a.v = add(a.v, fa);
+        if (!b.fix) b.v = add(b.v, fb);
+    }
+}
+
+class Grid {
+    constructor(w, h, r) {
+        this.w = w;
+        this.h = h;
+        this.r = r;
+        this.d = 2 * r;
+        this.nx = w / this.d + 1;
+        this.ny = h / this.d + 1;
+        this.g = [];
+        for (let y = 0; y < this.ny; y++) {
+            for (let x = 0; x < this.nx; x++) {
+                this.g[y * this.nx + x] = [];
+            }
+        }
+    }
+
+    outside(p) {
+        return p.x < 0 || this.w < p.x ||
+               p.y < 0 || this.h < p.y;
+    }
+
+    clear() {
+        for (let y = 0; y < this.ny; y++) {
+            for (let x = 0; x < this.nx; x++) {
+                this.g[y * this.nx + x] = [];
+            }
+        }
+    }
+
+    add(p) {
+        if (this.outside(p.p)) return false;
+        let x = Math.trunc(p.p.x / this.d);
+        let y = Math.trunc(p.p.y / this.d);
+        this.g[y * this.nx + x].push(p);
+        return true;
+    }
+
+    del(p) {
+        if (this.outside(p.p)) return false;
+        let x = Math.trunc(p.p.x / this.d);
+        let y = Math.trunc(p.p.y / this.d);
+        let g = this.g[y * this.nx + x];
+        for (let i = 0; i < g.length; i++) {
+            if (g[i].id == p.id) {
+                g.splice(i, 1);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    nearest(p) {
+        if (this.outside(p)) return null;
+        const cx = Math.trunc(p.x / this.d);
+        const cy = Math.trunc(p.y / this.d);
+        const min_x = Math.max(0, cx - 1);
+        const min_y = Math.max(0, cy - 1);
+        const max_x = Math.min(cx + 1, this.nx - 1);
+        const max_y = Math.min(cy + 1, this.ny - 1);
+        let min_d = this.r, min_p = null;
+        for (let y = min_y; y <= max_y; y++) {
+            for (let x = min_x; x <= max_x; x++) {
+                for (let gp of this.g[y * this.nx + x]) {
+                    let d = distance(p, gp.p);
+                    if (d < min_d) {
+                        min_d = d;
+                        min_p = gp;
+                    }
+                }
+            }
+        }
+        return min_p;
+    }
+
+    collide(p) {
+        let cp = [];
+        if (this.outside(p.p)) return cp;
+        const cx = Math.trunc(p.p.x / this.d);
+        const cy = Math.trunc(p.p.y / this.d);
+        const min_x = Math.max(0, cx - 1);
+        const min_y = Math.max(0, cy - 1);
+        const max_x = Math.min(cx + 1, this.nx - 1);
+        const max_y = Math.min(cy + 1, this.ny - 1);
+        for (let y = min_y; y <= max_y; y++) {
+            for (let x = min_x; x <= max_x; x++) {
+                for (let gp of this.g[y * this.nx + x]) {
+                    let d = distance(p.p, gp.p);
+                    if (d < this.d && p.id != gp.id) {
+                        cp.push(gp);
+                    }
+                }
+            }
+        }
+        return cp;
+    }    
+}
+
+let canvas = null, width = 0, height = 0;
+let ctx = null;
+let m = new Vec3(-1, -1, 1), md = null;
+let sb = null;
+let capturer = null, record = false;
+
+let box = [];
+const g = new Vec3(0.0, 0.01, 0.0), e = 1.2;
+
+function init() {
+    canvas = document.getElementById("canvas");
+    width = canvas.width;
+    height = canvas.height;
+
+    canvas.onmousedown = mouseDown;
+    canvas.onmousemove = mouseMove;
+    canvas.onmouseup = mouseUp;
+    canvas.onmouseleave = mouseUp;
+
+    ctx = canvas.getContext("2d");
+    ctx.fillStyle = "white";
+
+    {
+        let p = new Vec3(0.5 * width, 0.9 * height, 1.0);
+        let v = new Vec3(0.0, 0.0, 0.0);
+        let b = new Box(p, v, 0.0, 0.0, 0.9 * width, 0.1 * height, true);
+        box.push(b);
+    }
+
+    {
+        let p = new Vec3(0.5 * width, 0.25 * height, 1.0);
+        let v = new Vec3(0.0, 0.1, 0.0);
+        let b = new Box(p, v, 0.2, 0.0, 0.25 * width, 0.25 * height, false);
+        box.push(b);
+    }
+
+    if (record) {
+        capturer = new CCapture({format: 'gif', workersPath: 'CCapture/',
+                                verbose: false, timeLimit: 10});
+        capturer.start();
+    }
+
+    update();
+}
+
+function update() {
+    simulate();
+    draw();
+    if (record) capturer.capture(canvas);
+    window.requestAnimationFrame(update);
+}
+
+function simulate() {
+    for (let b of box) {
+        b.force(g);
+    }
+    for (let i = 0; i < box.length - 1; i++) {
+        let bi = box[i];
+        for (let j = i + 1; j < box.length; j++) {
+            let bj = box[j];
+            Box.collide(bi, bj);
+        }
+    }
+    for (let b of box) {
+        b.update();
+    }
+}
+
+function draw() {
+    //ctx.clearRect(0, 0, width, height);
+    ctx.fillRect(0, 0, width, height);
+    ctx.strokeRect(1, 1, width - 2, height - 2);
+
+    for (let b of box) {
+        //ctx.strokeRect(b.l, b.t, b.w, b.h);
+        let v = b.trv;
+        ctx.beginPath();
+        ctx.moveTo(v[0].x, v[0].y);
+        ctx.lineTo(v[1].x, v[1].y);
+        ctx.lineTo(v[2].x, v[2].y);
+        ctx.lineTo(v[3].x, v[3].y);
+        ctx.closePath();
+        ctx.stroke();            
+    }
+
+    if (md != null && sb == null) {
+        ctx.strokeRect(md.x, md.y, m.x - md.x, m.y - md.y);
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(m.x - 5, m.y);
+    ctx.lineTo(m.x + 5, m.y);
+    ctx.moveTo(m.x, m.y - 5);
+    ctx.lineTo(m.x, m.y + 5);
+    ctx.stroke();            
+}
+
+function mouseDown(e) {
+    md = new Vec3(e.offsetX, e.offsetY, 1);
+    for (let b of box) {
+        if (b.inside(md)) sb = b;
+    }
+}
+
+function mouseMove(e) {
+    m.x = e.offsetX;
+    m.y = e.offsetY;
+    if (sb != null) {
+        sb.p.x = m.x;
+        sb.p.y = m.y;
+        sb.update();
+    }
+}
+
+function mouseUp(e) {
+    if (md == null) return;
+    if (sb == null) {
+        let p = Vec3.mul(0.5, Vec3.add(md, m));
+        let v = new Vec3(0.0, 0.0, 0.0);
+        let w = Math.abs(md.x - m.x);
+        let h = Math.abs(md.y - m.y);
+        let b = new Box(p, v, 0.0, 0.0, w, h, true);
+        box.push(b);
+    }
+    sb = null;
+    md = null;
+}
+
+init();
+
+</script>
+</body>
+</html>

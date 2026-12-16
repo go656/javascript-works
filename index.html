@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JavaScript作品集 2018–2021</title>
+<meta name="description" content="2018年から2021年にJavaScriptとCanvasで作ったゲーム、物理シミュレーション、CGの個人制作作品集です。">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--text:#1c2733;--muted:#5b6b7a;--accent:#146c60;--soft:#e3f0ed;--line:#dde4ea}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif;line-height:1.7}
+header{background:linear-gradient(135deg,#0e3a44,#146c60);color:#fff;padding:56px 24px 44px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}header .wrap{padding:0}
+h1{margin:0 0 8px;font-size:34px}header p{margin:0;max-width:760px;color:#d7e8e4}
+.meta{margin-top:18px;font-size:14px;color:#bcd6d0}
+main{padding:36px 0 64px}
+h2{font-size:22px;margin:44px 0 6px;padding-bottom:8px;border-bottom:2px solid var(--accent)}h2:first-child{margin-top:0}
+.lead{color:var(--muted);margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+a.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;text-decoration:none;color:inherit;transition:transform .12s,box-shadow .12s}
+a.card:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(20,50,60,.12)}
+.card h3{margin:0 0 4px;font-size:18px}.date{font-size:12px;color:var(--muted);letter-spacing:.06em}
+.card p{margin:8px 0 12px;font-size:14px;color:#33424f}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12px;background:var(--soft);color:var(--accent);border-radius:999px;padding:2px 10px}
+.play{margin-top:12px;font-size:13px;font-weight:700;color:var(--accent)}
+footer{border-top:1px solid var(--line);padding:28px 0 48px;color:var(--muted);font-size:14px}
+@media(max-width:640px){h1{font-size:26px}header{padding:40px 20px 32px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>JavaScript作品集 2018–2021</h1>
+<p>ゲーム、物理シミュレーション、CGをテーマに、JavaScriptとCanvasで作った個人制作の作品集です。外部ライブラリを使わず、ルール判定、CPUの思考、物理計算、光の計算まで自分で実装しています。カードをクリックすると、その場で遊べます・動かせます。</p>
+<div class="meta">Canvas 2D・WebGL ／ 全29作品</div>
+</div></header>
+<main class="wrap">
+<h2>おすすめ</h2><p class="lead">まず見てほしい6作品です。</p><div class="grid"><a class="card" href="works/othello.html"><div class="date">2018-07</div><h3>オセロ（CPU対戦）</h3><p>αβ法で6手先まで読むCPUと対戦できます。評価関数は石数・着手可能数・角の重み付け。パス処理と石がめくれるアニメーション付き。</p><div class="tags"><span class="tag">ゲームAI</span><span class="tag">αβ法</span><span class="tag">タッチ対応</span></div><div class="play">遊ぶ →</div></a>
+<a class="card" href="works/tetris.html"><div class="date">2018-08</div><h3>テトリス</h3><p>落下・回転・ライン消去・ゲームオーバーまで実装。キーボード、マウス、タッチの3操作に対応しています。</p><div class="tags"><span class="tag">盤面管理</span><span class="tag">当たり判定</span></div><div class="play">遊ぶ →</div></a>
+<a class="card" href="works/ocean.html"><div class="date">2018-09</div><h3>海</h3><p>プランクの法則、レイリー散乱、フレネル反射（Schlick近似）を使って、海と空の色を物理計算から描いた作品です。</p><div class="tags"><span class="tag">物理ベースCG</span><span class="tag">大気散乱</span></div><div class="play">見る →</div></a>
+<a class="card" href="works/2dfluid.html"><div class="date">2021-06</div><h3>2D流体</h3><p>粒子とグリッドを使った2次元の流体シミュレーションです。</p><div class="tags"><span class="tag">粒子法</span><span class="tag">シミュレーション</span></div><div class="play">動かす →</div></a>
+<a class="card" href="works/Box2D.html"><div class="date">2021-07</div><h3>剛体物理（Physics 2D）</h3><p>箱同士の衝突と回転を扱う2D剛体シミュレーション。物理エンジンのライブラリは使わず、衝突判定から実装しています。</p><div class="tags"><span class="tag">剛体</span><span class="tag">衝突判定</span></div><div class="play">動かす →</div></a>
+<a class="card" href="works/tree.html"><div class="date">2018-09</div><h3>木</h3><p>枝分かれで木の形を生成し、空と地面と一緒に描いたCG作品です。</p><div class="tags"><span class="tag">プロシージャル生成</span><span class="tag">CG</span></div><div class="play">見る →</div></a></div>
+<h2>ゲーム</h2><p class="lead">ルール判定と勝敗・クリア判定まで作った、完成したゲームです。</p><div class="grid"><a class="card" href="works/othello.html"><div class="date">2018-07</div><h3>オセロ</h3><p>αβ法（深さ6）のCPU対戦。評価関数は石数・着手可能数・角。</p><div class="tags"><span class="tag">ゲームAI</span></div><div class="play">遊ぶ →</div></a>
+<a class="card" href="works/ox_game.html"><div class="date">2018-07</div><h3>○×ゲーム</h3><p>ネガマックス法で読むCPUとの対戦です。</p><div class="tags"><span class="tag">ゲームAI</span></div><div class="play">遊ぶ →</div></a>
+<a class="card" href="works/tetris.html"><div class="date">2018-08</div><h3>テトリス</h3><p>キーボード・マウス・タッチ対応。ライン消去とゲームオーバー判定付き。</p><div class="tags"><span class="tag">パズル</span></div><div class="play">遊ぶ →</div></a>
+<a class="card" href="works/15_puzzle.html"><div class="date">2018-08</div><h3>15パズル</h3><p>タイルをスライドさせて並べるパズル。クリア判定付き。</p><div class="tags"><span class="tag">パズル</span></div><div class="play">遊ぶ →</div></a>
+<a class="card" href="works/breakout.html"><div class="date">2018-08</div><h3>ブロック崩し</h3><p>ボールの反射計算とブロックの当たり判定。クリア・ゲームオーバー判定付き。</p><div class="tags"><span class="tag">反射計算</span></div><div class="play">遊ぶ →</div></a>
+<a class="card" href="works/shooting.html"><div class="date">2018-08</div><h3>シューティング</h3><p>敵の全方位弾を避けながら撃つシューティングです。</p><div class="tags"><span class="tag">弾幕</span></div><div class="play">遊ぶ →</div></a>
+<a class="card" href="works/missile.html"><div class="date">2018-08</div><h3>シューティング（扇状弾）</h3><p>敵が扇状に弾を撃ってくるバージョンです。</p><div class="tags"><span class="tag">弾幕</span></div><div class="play">遊ぶ →</div></a>
+<a class="card" href="works/spiral.html"><div class="date">2018-08</div><h3>螺旋弾</h3><p>敵の弾が螺旋を描いて飛んでくるシューティングです。</p><div class="tags"><span class="tag">弾幕</span></div><div class="play">遊ぶ →</div></a>
+<a class="card" href="works/clicker.html"><div class="date">2018-08</div><h3>クリッカー</h3><p>クリックで増やし、自動化を買っていくクリッカーゲーム。Cookieに進行を保存します。</p><div class="tags"><span class="tag">放置ゲーム</span></div><div class="play">遊ぶ →</div></a>
+<a class="card" href="works/get.html"><div class="date">2018-08</div><h3>ゲットする</h3><p>「ゲットする」ボタンとガチャの小さな実験作です。</p><div class="tags"><span class="tag">実験作</span></div><div class="play">遊ぶ →</div></a></div>
+<h2>物理・シミュレーション</h2><p class="lead">粒子、バネ、剛体、軌道など、動きの計算をテーマにした作品です。</p><div class="grid"><a class="card" href="works/2dfluid.html"><div class="date">2021-06</div><h3>2D流体</h3><p>粒子とグリッドによる流体シミュレーション。</p><div class="tags"><span class="tag">粒子法</span></div><div class="play">動かす →</div></a>
+<a class="card" href="works/spring.html"><div class="date">2021-06</div><h3>バネと粒子</h3><p>バネでつながれた粒子群のシミュレーション。マウスで引っ張れます。</p><div class="tags"><span class="tag">質量バネ系</span></div><div class="play">動かす →</div></a>
+<a class="card" href="works/Box2D.html"><div class="date">2021-07</div><h3>剛体物理</h3><p>箱同士の衝突・回転を扱う2D剛体シミュレーション。</p><div class="tags"><span class="tag">剛体</span><span class="tag">衝突判定</span></div><div class="play">動かす →</div></a>
+<a class="card" href="works/line.html"><div class="date">2021-07</div><h3>粒子と線</h3><p>粒子を置いて線でつなぐ物理実験。ドラッグで粒子を追加・固定できます。</p><div class="tags"><span class="tag">粒子</span></div><div class="play">動かす →</div></a>
+<a class="card" href="works/car.html"><div class="date">2021-07</div><h3>車</h3><p>車体の動きをシミュレーションした作品です。</p><div class="tags"><span class="tag">ダイナミクス</span></div><div class="play">動かす →</div></a>
+<a class="card" href="works/box.html"><div class="date">2018-08</div><h3>ボックス</h3><p>回転する箱が地面に当たって跳ねる、剛体の初期実験です。</p><div class="tags"><span class="tag">剛体</span></div><div class="play">動かす →</div></a>
+<a class="card" href="works/rolling_ball.html"><div class="date">2018-09</div><h3>ボール</h3><p>線分の上を転がるボールの当たり判定と反射。</p><div class="tags"><span class="tag">当たり判定</span></div><div class="play">動かす →</div></a>
+<a class="card" href="works/pendulum.html"><div class="date">2018-08</div><h3>振り子</h3><p>振り子の運動シミュレーション。</p><div class="tags"><span class="tag">力学</span></div><div class="play">動かす →</div></a>
+<a class="card" href="works/double_pendulum.html"><div class="date">2018-08</div><h3>二重振り子</h3><p>カオスな動きを見せる二重振り子のシミュレーション。</p><div class="tags"><span class="tag">力学</span><span class="tag">カオス</span></div><div class="play">動かす →</div></a>
+<a class="card" href="works/satellite.html"><div class="date">2018-08</div><h3>人工衛星</h3><p>重力で回る人工衛星の軌道シミュレーション。</p><div class="tags"><span class="tag">軌道計算</span></div><div class="play">動かす →</div></a></div>
+<h2>CG・光・色</h2><p class="lead">レイトレーシングや大気散乱など、光の物理計算から色を作る作品です。</p><div class="grid"><a class="card" href="works/ocean.html"><div class="date">2018-09</div><h3>海</h3><p>プランクの法則・レイリー散乱・フレネル反射で海と空の色を計算。</p><div class="tags"><span class="tag">物理ベースCG</span></div><div class="play">見る →</div></a>
+<a class="card" href="works/raytracing.html"><div class="date">2018-09</div><h3>レイトレーシング</h3><p>球のシーンを光線追跡で描くレンダラー。反射の再帰深度は最大10。</p><div class="tags"><span class="tag">レンダリング</span></div><div class="play">見る →</div></a>
+<a class="card" href="works/tree.html"><div class="date">2018-09</div><h3>木</h3><p>枝分かれによる木のプロシージャル生成。</p><div class="tags"><span class="tag">プロシージャル生成</span></div><div class="play">見る →</div></a>
+<a class="card" href="works/universe.html"><div class="date">2018-09</div><h3>宇宙</h3><p>地球と太陽を光線追跡で描いた作品です。</p><div class="tags"><span class="tag">レンダリング</span></div><div class="play">見る →</div></a>
+<a class="card" href="works/rayleigh.html"><div class="date">2018-09</div><h3>レイリー散乱</h3><p>大気の散乱で空の色が決まる仕組みの計算。</p><div class="tags"><span class="tag">大気散乱</span></div><div class="play">見る →</div></a>
+<a class="card" href="works/planck.html"><div class="date">2018-09</div><h3>プランクの法則</h3><p>黒体放射のスペクトルを温度ごとに描いたグラフ。</p><div class="tags"><span class="tag">物理</span></div><div class="play">見る →</div></a>
+<a class="card" href="works/spectrum.html"><div class="date">2018-09</div><h3>スペクトル</h3><p>CIE等色関数のデータを使って、光のスペクトルから色を計算します。</p><div class="tags"><span class="tag">色彩工学</span></div><div class="play">見る →</div></a>
+<a class="card" href="works/xyz.html"><div class="date">2018-09</div><h3>XYZ等色関数</h3><p>CIE XYZ等色関数のグラフ表示。</p><div class="tags"><span class="tag">色彩工学</span></div><div class="play">見る →</div></a>
+<a class="card" href="works/webgl.html"><div class="date">2018-09</div><h3>WebGL</h3><p>頂点シェーダーとフラグメントシェーダーを書いたWebGLの最小構成。</p><div class="tags"><span class="tag">WebGL</span><span class="tag">シェーダー</span></div><div class="play">見る →</div></a></div>
+</main>
+<footer><div class="wrap">
+<p>2018〜2021年に制作した個人作品です。コードは当時のまま掲載しています（スペクトルとXYZ等色関数はCIE等色関数のCSVデータを読み込みます）。</p>
+</div></footer>
+</body>
+</html>

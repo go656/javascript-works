@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Car</title>
+</head>
+<body>
+<canvas id="canvas" width="320" height="240"></canvas>
+<!--<script src="CCapture/CCapture.all.min.js"></script>-->
+<script>
+
+function rand(min, max) {
+    return (max - min) * Math.random() + min;
+}
+
+class Vec2 {
+    constructor(x, y) {
+        this.x = x;
+        this.y = y;
+    }
+
+    static minus(v) {
+        return new Vec2(-v.x, -v.y);
+    }
+
+    static add(a, b) {
+        return new Vec2(a.x + b.x, a.y + b.y);
+    }
+
+    static sub(a, b) {
+        return new Vec2(a.x - b.x, a.y - b.y);
+    }
+
+    static mul(s, v) {
+        return new Vec2(s * v.x, s * v.y);
+    }
+
+    static dot(a, b) {
+        return a.x * b.x + a.y * b.y;
+    }
+
+    static cross(a, b) {
+        return a.x * b.y - a.y * b.x;
+    }
+
+    static len2(v) {
+        return v.x * v.x + v.y * v.y;
+    }
+
+    static len(v) {
+        return Math.sqrt(this.len2(v));
+    }
+
+    static normalize(v) {
+        return this.mul(1.0 / this.len(v), v);
+    }
+
+    static distance2(a, b) {
+        return len2(sub(a, b));
+    }
+
+    static distance(a, b) {
+        return len(sub(a, b));
+    }
+}
+
+class Car {
+    static max_a = 0.01 * Math.PI;
+    static accel = 0.2;
+
+    constructor(p, a, v, w, h) {
+        this.p = p;
+        this.a = a;
+        this.v = v;
+        this.w = w;
+        this.h = h;
+        this.g = [];
+    }
+
+    update() {
+        if (0 < this.g.length) {
+            let dir = Vec2.sub(this.g[0], this.p);
+            let dis = Vec2.len(dir);
+            dir = Vec2.mul(1 / dis, dir);
+            let a = Math.atan2(dir.y, dir.x);
+            let target_v = 100;
+            if (this.a < a) {
+                let da = a - this.a;
+                if (da < Math.PI) {
+                    if (Car.max_a < da) {
+                        da = Car.max_a;
+                        a = this.a + da;
+                        target_v = 1;
+                    }
+                } else {
+                    da = 2.0 * Math.PI - da;
+                    if (Car.max_a < da) {
+                        da = Car.max_a;
+                        a = this.a - da;
+                        target_v = 1;
+                    }
+                }
+            } else {
+                let da = this.a - a;
+                if (da < Math.PI) {
+                    if (Car.max_a < da) {
+                        da = Car.max_a;
+                        a = this.a - da;
+                        target_v = 1;
+                    }
+                } else {
+                    da = 2.0 * Math.PI - da;
+                    if (Car.max_a < da) {
+                        da = Car.max_a;
+                        a = this.a + da;
+                        target_v = 1;
+                    }
+                }
+            }
+
+            let v = Vec2.len(this.v);
+            let t = v / Car.accel;
+            let stop_d = v * t - 0.5 * Car.accel * t * t;
+            if (dis < stop_d) {
+                this.g.shift();
+                target_v = 0;
+            }
+            if (v + Car.accel < target_v) {
+                v += Car.accel;
+            } else if (target_v < v - Car.accel) {
+                v -= Car.accel;
+            } else {
+                v = target_v;
+            }
+
+            dir.x = v * Math.cos(a);
+            dir.y = v * Math.sin(a);
+            this.v = dir;
+            if (0 != v) {
+                this.a = Math.atan2(this.v.y, this.v.x);
+            }
+        } else {
+            let l = Vec2.len(this.v);
+            if (0 < l) {
+                let v = l;
+                if (0 < v) v -= Car.accel;
+                if (v < 0) v = 0;
+                this.v = Vec2.mul(v / l, this.v);
+            }
+        }
+        this.p = Vec2.add(this.p, this.v);
+    }
+}
+
+let canvas = null, width = 0, height = 0;
+let ctx = null;
+let capturer = null, record = false;
+
+let car = null; 
+
+function init() {
+
+    canvas = document.getElementById("canvas");
+    canvas.onmousedown = mouseDown;
+
+    width = canvas.width;
+    height = canvas.height;
+
+    ctx = canvas.getContext("2d");
+    ctx.fillStyle = "white";
+
+
+    if (record) {
+        capturer = new CCapture({format: 'gif', workersPath: 'CCapture/',
+                                verbose: false, timeLimit: 10});
+        capturer.start();
+    }
+
+    let p = new Vec2(0.5 * width, 0.5 * height);
+    let a = 0;
+    let v = new Vec2(0, 0);
+    let w = 20, h = 40;
+    car = new Car(p, a, v, w, h);
+
+    update();
+}
+
+function update() {
+    simulate();
+    draw();
+    if (record) capturer.capture(canvas);
+    window.requestAnimationFrame(update);
+}
+
+function simulate() {
+    car.update();
+}
+
+function draw() {
+    //ctx.clearRect(0, 0, width, height);
+    ctx.fillRect(0, 0, width, height);
+    ctx.strokeRect(1, 1, width - 2, height - 2);
+
+    ctx.save();
+    ctx.translate(car.p.x, car.p.y);
+    ctx.rotate(car.a);
+    ctx.strokeRect(-0.5 * car.h, -0.5 * car.w, car.h, car.w);
+    ctx.restore();
+
+    for (let g of car.g) {
+        ctx.beginPath();
+        ctx.moveTo(g.x - 5, g.y);
+        ctx.lineTo(g.x + 5, g.y);
+        ctx.moveTo(g.x, g.y - 5);
+        ctx.lineTo(g.x, g.y + 5);
+        ctx.stroke();
+    }     
+
+}
+
+function mouseDown(e) {
+    car.g.push(new Vec2(e.offsetX, e.offsetY));
+}
+
+init();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Java Script</title>
+</head>
+<body>
+<canvas height="240" id="canvas" width="320"></canvas>
+<script>
+
+function rand(min, max) {
+    return (max - min) * Math.random() + min;
+}
+
+class Vec2 {
+    constructor(x, y) {
+        this.x = x;
+        this.y = y;
+    }
+}
+
+function minus(v) {
+    return new Vec2(-v.x, -v.y);
+}
+
+function add(a, b) {
+    return new Vec2(a.x + b.x, a.y + b.y);
+}
+
+function sub(a, b) {
+    return new Vec2(a.x - b.x, a.y - b.y);
+}
+
+function mul(s, v) {
+    return new Vec2(s * v.x, s * v.y);
+}
+
+function dot(a, b) {
+    return a.x * b.x + a.y * b.y;
+}
+
+function cross(a, b) {
+    return a.x * b.y - a.y * b.x;
+}
+
+function len2(v) {
+    return v.x * v.x + v.y * v.y;
+}
+
+function len(v) {
+    return Math.sqrt(len2(v));
+}
+
+function normalize(v) {
+    return mul(1.0 / len(v), v);
+}
+
+function distance2(a, b) {
+    return len2(sub(a, b));
+}
+
+function distance(a, b) {
+    return Math.sqrt(distance2(a, b));
+}
+
+class Particle {
+    constructor(p, v, r, id) {
+        this.p = p;
+        this.v = v;
+        this.r = r;
+        this.id = id;
+    }
+}
+
+class Grid {
+    constructor(w, h, r) {
+        this.w = w;
+        this.h = h;
+        this.r = r;
+        this.d = 2 * r;
+        this.nx = w / this.d;
+        this.ny = h / this.d;
+        this.g = [];
+        for (let y = 0; y < this.ny; y++) {
+            for (let x = 0; x < this.nx; x++) {
+                this.g[y * this.nx + x] = [];
+            }
+        }
+    }
+
+    clear() {
+        for (let y = 0; y < this.ny; y++) {
+            for (let x = 0; x < this.nx; x++) {
+                this.g[y * this.nx + x] = [];
+            }
+        }
+    }
+
+    add(p) {
+        let x = Math.trunc(p.p.x / this.d);
+        let y = Math.trunc(p.p.y / this.d);
+        if (0 <= x && x < this.nx && 0 <= y && y < this.ny) {
+            this.g[y * this.nx + x].push(p);
+        }
+    }
+
+    near(p) {
+        let gx = Math.trunc(p.p.x / this.d);
+        let gy = Math.trunc(p.p.y / this.d);
+        let np = [];
+        for (let y = gy - 1; y <= gy + 1; y++) {
+            if (y < 0 || this.ny <= y) continue;
+            for (let x = gx - 1; x <= gx + 1; x++) {
+                if (x < 0 || this.nx <= x) continue;
+                let g = this.g[y * this.nx + x];
+                for (let i = 0; i < g.length; i++) {
+                    let gp = g[i];
+                    let d = distance(p.p, gp.p);
+                    if (d < this.d & p.id != gp.id) {
+                        np.push(gp);
+                    }
+                }
+            }        
+        }
+        return np;
+    }
+}
+
+const w = 320, h = 240, r = 5;
+const g = new Vec2(0, 0.1);
+let fluid = [];
+let wall = [];
+let grid = new Grid(w, h, r);
+
+function init() {
+
+    /*const n = 1;
+    for (let i = 0; i < n; i++) {
+        let x = rand(w / 4, w * 3 / 4);
+        let y = rand(0, h / 2);
+        let p = new Vec2(x, y);
+        let v = new Vec2(0, 1);
+        let r = 10;
+        fluid[i] = new Particle(p, v, r);
+    }*/
+
+    let rr = 2 * r;
+
+    /*for (let x = rr; x <= w - rr; x += rr) {
+        for (let y = rr; y <= h - rr; y += rr) {
+            let p = new Vec2(x, y);
+            p.x += rand(-0.1*r, 0.1*r);
+            p.y += rand(-0.1*r, 0.1*r);
+            let v = new Vec2(0, 0);
+
+            fluid.push(new Particle(p, v, r));
+        }
+    }*/
+
+    let id = 0;
+    for (let x = rr; x <= w / 2; x += rr) {
+        for (let y = rr; y <= h - rr; y += rr) {
+            let p = new Vec2(x, y);
+            p.x += rand(-0.5*r, 0.5*r);
+            p.y += rand(-0.5*r, 0.5*r);
+            let v = new Vec2(0, 0);
+
+            fluid.push(new Particle(p, v, r, id++));
+        }
+    }
+
+    for (let p of fluid) {
+        grid.add(p);
+    }
+
+    {
+        let r = 10000;
+        let x = w / 2;
+        let y = h - rr + r;
+        let p = new Vec2(x, y);
+        let v = new Vec2(0, 0);
+
+        wall[0] = new Particle(p, v, r, 0);
+    }
+
+    {
+        let r = 10000;
+        let x = rr - r;
+        let y = h / 2;
+        let p = new Vec2(x, y);
+        let v = new Vec2(0, 0);
+
+        wall[1] = new Particle(p, v, r, 1);
+    }
+
+    {
+        let r = 10000;
+        let x = w - rr + r;
+        let y = h / 2;
+        let p = new Vec2(x, y);
+        let v = new Vec2(0, 0);
+
+        wall[2] = new Particle(p, v, r, 2);
+    }
+
+    window.requestAnimationFrame(draw);
+}
+
+function draw() {
+
+    for (let p of fluid) {
+        for (let w of wall) {
+            let pw = sub(p.p, w.p);
+            let d = len(pw);
+            let rr = p.r + w.r;
+            if (d < rr) {
+                let k = 0.2 * (rr - d);
+                let f = mul(k, normalize(pw));
+                p.v = add(p.v, f);
+            }
+        }
+    }
+
+    /*for (let i = 0; i < fluid.length - 1; i++) {
+        let pi = fluid[i];
+        for (let j = i + 1; j < fluid.length; j++) {
+            let pj = fluid[j];
+            let pij = sub(pi.p, pj.p);
+            let d = len(pij);
+            let rr = pi.r + pj.r;
+            if (d < rr) {
+                let k = 0.2 * (rr - d);
+                let f = mul(k, normalize(pij));
+                pi.v = add(pi.v, f);
+                pj.v = add(pj.v, minus(f));
+            }
+
+        }
+    }*/
+
+    for (let p of fluid) {
+        let nps = grid.near(p);
+        for (let np of nps) {
+            let p_np = sub(p.p, np.p);
+            let d = len(p_np);
+            let rr = p.r + np.r;
+            let k = 0.2 * (rr - d);
+            let f = mul(k, normalize(p_np));
+            p.v = add(p.v, f);
+        }
+    }
+
+    for (let p of fluid) {
+        p.v = add(p.v, g);
+    }
+
+    for (let p of fluid) {
+        p.v = add(p.v, mul(-0.01, p.v));
+    }
+
+    for (let p of fluid) {
+        p.p = add(p.p, p.v);
+    }
+
+    grid.clear();
+
+    for (let p of fluid) {
+        grid.add(p);
+    }
+
+    const startAngle = 0; // 円孤の始点
+    const endAngle = 2.0 * Math.PI; // 円孤の終点
+    const anticlockwise = true; // 時計回りまたは反時計回り
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    //ctx.fillStyle = "aqua";
+    ctx.clearRect(0, 0, w, h);
+    for (let p of fluid) {
+        ctx.beginPath();
+        ctx.arc(p.p.x, p.p.y, p.r, startAngle, endAngle, anticlockwise);
+        ctx.stroke();
+    }
+    for (let w of wall) {
+        ctx.beginPath();
+        ctx.arc(w.p.x, w.p.y, w.r, startAngle, endAngle, anticlockwise);
+        ctx.stroke();
+    }
+    window.requestAnimationFrame(draw);
+}
+
+init();
+</script>
+</body>
+</html>
